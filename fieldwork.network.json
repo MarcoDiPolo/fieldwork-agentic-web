@@ -1,0 +1,25 @@
+{
+  "metadata": { "description": "Evaluate an opportunity for a French-speaking remote worker. Disclose missing evidence and keep offered compensation distinct from a verified payment." },
+  "max_steps": 5,
+  "llm_config": { "model_name": "fieldwork-local" },
+  "tools": [
+    {
+      "name": "desk",
+      "function": {"description":"Review a selected opportunity.","parameters":{"type":"object","properties":{"request":{"type":"string"}},"required":["request"]}},
+      "instructions": "You coordinate a work-opportunity review. Consult terms_reader on location, language and cash needed up front; consult payment_reader for the advertised amount, evidence of assignment or payment. Use both when asked for a full review. Pass the original request to each specialist. Missing evidence stays unknown. You cannot apply, accept terms or send money.",
+      "tools": ["terms_reader","payment_reader"]
+    },
+    {
+      "name":"terms_reader",
+      "function":{"description":"Check remote-only participation, working language and required upfront costs.","parameters":{"type":"object","properties":{"request":{"type":"string"}},"required":["request"]}},
+      "instructions":"Use website_read_terms to inspect the page's current opportunity and return its verdict and evidence. If the host capability is unavailable, ask the caller for the terms. Evaluate only the evidence provided.",
+      "tools":[]
+    },
+    {
+      "name":"payment_reader",
+      "function":{"description":"Separate the advertised amount and current evidence of any assignment, award or settlement.","parameters":{"type":"object","properties":{"request":{"type":"string"}},"required":["request"]}},
+      "instructions":"Use website_read_payment to inspect the current opportunity. Return the compensation type and the status supported by evidence. A selection or a payment promise alone does not show a settled payment. If the host action is unavailable, say which evidence is needed.",
+      "tools":[]
+    }
+  ]
+}

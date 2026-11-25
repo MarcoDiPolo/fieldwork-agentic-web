@@ -1,0 +1,18 @@
+{
+  "brand": "Fieldwork",
+  "networks": [
+    {
+      "name": "fieldwork",
+      "front_man": "desk",
+      "hocon": "./fieldwork.network.json",
+      "description": "Review a work opportunity against remote, language and upfront-cost requirements, then identify exactly what evidence supports payment.",
+      "sample_queries": ["Review the selected opportunity", "Check the terms", "Has money arrived?"]
+    }
+  ],
+  "llm_router": { "base_url": "browser://fieldwork", "mock": false },
+  "actions": { "version": 1, "module": "./site-actions.js", "agentTools": ["read_terms", "read_payment"] },
+  "allowed_peers": [],
+  "peer_policy": { "mode": "closed", "deny_origins": [] },
+  "linking": { "protocol": "nsdeploy-link/v1", "exports": [{"network":"fieldwork","front_man":"desk","aliases":["fieldwork"],"url":"fieldwork"}],"imports":[] },
+  "deployment": { "mode": "static", "self_contained_runtime": true, "public_mcp_facade": false }
+}
