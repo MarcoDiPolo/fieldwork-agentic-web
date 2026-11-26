@@ -113,6 +113,22 @@ form.addEventListener("submit",event=>{
 });
 form.elements.title.addEventListener("input",()=>form.elements.title.setCustomValidity(""));
 const ask=byId("ask");
+function requestedScope(question, inferredScope) {
+  if (/\b(whole offer|entire offer|everything|full review)\b/i.test(question)) return "full";
+  const subjects=new Set();
+  // Leave unfamiliar clauses to the model, especially in questions with more than one part.
+  for (const clause of question.split(/\b(?:and|or|also)\b|[;?]/i).map(part=>part.trim()).filter(Boolean)) {
+    const entryCost=/\b(?:entry|upfront|up-front|application) (?:fee|cost)|\b(?:fee|cost|pay(?:ing)?) to (?:join|enter|apply)\b/gi;
+    const clientTerms=clause.replace(entryCost,"upfront");
+    const eligibility=/\b(from home|remote(?:ly)?|location|language|french|france|eligib\w*|upfront|up-front)\b/i.test(clientTerms);
+    const remuneration=/\b(money|paid|pay me|payday|paycheck|payment|salary|earn(?:ing)?s?|wages?|receipt|reserved funds?|funding|funded|fee|promised amount)\b/i.test(clientTerms);
+    if (!eligibility && !remuneration) return inferredScope;
+    if (eligibility) subjects.add("terms");
+    if (remuneration) subjects.add("payment");
+  }
+  if (subjects.size===2) return "full";
+  return subjects.size===1 ? [...subjects][0] : inferredScope;
+}
 ask.addEventListener("submit",async event=>{
   event.preventDefault();
   const status=byId("model-status");
@@ -129,11 +145,13 @@ ask.addEventListener("submit",async event=>{
     session=await model.create(options);
     const schema={type:"object",properties:{scope:{type:"string",enum:["terms","payment","full"]}},required:["scope"],additionalProperties:false};
     const inference=async request => {
-      const prompt="Classify the following question about a work offer. Use terms for work eligibility, location, language or upfront costs, payment for money promised or received, and full for both. Return the scope as JSON. Question: "+request;
-      const {scope}=JSON.parse(await session.prompt(prompt,{responseConstraint:schema}));
-      if (!Object.hasOwn(prompts,scope)) throw Error("Unknown scope.");
+      const prompt="Classify the following question about a work offer. Use terms for eligibility, location, language or upfront costs, payment for the client's funding and money payable to the worker, and full for a complete review or both topics. Return the scope as JSON. Question: "+request;
+      const {scope:inferredScope}=JSON.parse(await session.prompt(prompt,{responseConstraint:schema}));
+      if (!Object.hasOwn(prompts,inferredScope)) throw Error("Unknown scope.");
+      const scope=requestedScope(request,inferredScope);
       byId("scope").value=scope;
-      status.textContent="The on-device model selected "+byId("scope").selectedOptions[0].textContent.toLowerCase()+".";
+      const source=scope===inferredScope ? "The on-device model selected " : "After checking the question's stated topics, the review uses ";
+      status.textContent=source+byId("scope").selectedOptions[0].textContent.toLowerCase()+".";
       return scope;
     };
     await review("full",byId("question").value,inference);
